@@ -4,11 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#6C5CE7">
 <title>Mes Finances</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,Segoe UI,Roboto,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,Helvetica,Arial,sans-serif}
 body{background:#f4f1ff;color:#2d2d3a;padding-bottom:40px}
 header{background:linear-gradient(135deg,#6C5CE7,#a29bfe);color:#fff;padding:24px 18px 70px;border-radius:0 0 28px 28px}
 header h1{font-size:20px;font-weight:600}
@@ -16,29 +15,31 @@ header h1{font-size:20px;font-weight:600}
 .cards{display:flex;gap:10px;margin:-48px 14px 0}
 .card{flex:1;background:#fff;border-radius:18px;padding:14px;box-shadow:0 6px 18px rgba(0,0,0,.08)}
 .card small{color:#888}
-.card b{display:block;font-size:18px;margin-top:4px}
-.in b{color:#00b894}.out b{color:#d63031}
+.card b{display:block;font-size:17px;margin-top:4px}
+.in b{color:#00b894}
+.out b{color:#d63031}
 .form{background:#fff;margin:16px 14px;padding:16px;border-radius:18px;box-shadow:0 6px 18px rgba(0,0,0,.06)}
 .form input,.form select{width:100%;padding:13px;margin-bottom:10px;border:2px solid #eee;border-radius:12px;font-size:16px;background:#fafafa}
 .type{display:flex;gap:8px;margin-bottom:10px}
 .type button{flex:1;padding:12px;border:none;border-radius:12px;font-size:15px;font-weight:600;background:#eee;color:#555}
-.type button.on.dep{background:#d63031;color:#fff}
-.type button.on.ent{background:#00b894;color:#fff}
+.type button.depOn{background:#d63031;color:#fff}
+.type button.entOn{background:#00b894;color:#fff}
 .add{width:100%;padding:14px;border:none;border-radius:14px;background:#6C5CE7;color:#fff;font-size:17px;font-weight:700}
 h2{margin:18px 16px 8px;font-size:17px}
 .cats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 14px}
-.cat{border-radius:16px;padding:14px;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.1)}
+.cat{border-radius:16px;padding:14px;color:#fff}
 .cat .e{font-size:26px}
-.cat .n{font-size:13px;opacity:.9;margin-top:4px}
-.cat .m{font-size:17px;font-weight:800}
+.cat .n{font-size:13px;margin-top:4px}
+.cat .m{font-size:16px;font-weight:800}
 .list{margin:0 14px}
-.item{display:flex;align-items:center;background:#fff;border-radius:14px;padding:12px;margin-bottom:8px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.item{display:flex;align-items:center;background:#fff;border-radius:14px;padding:12px;margin-bottom:8px}
 .item .ic{font-size:26px;margin-right:12px}
 .item .t{flex:1}
 .item .t small{color:#999;display:block}
 .item .a{font-weight:700}
 .item .x{border:none;background:none;font-size:18px;margin-left:10px;color:#bbb}
-.pos{color:#00b894}.neg{color:#d63031}
+.pos{color:#00b894}
+.neg{color:#d63031}
 </style>
 </head>
 <body>
@@ -47,85 +48,97 @@ h2{margin:18px 16px 8px;font-size:17px}
 <div class="card in"><small>Entrées</small><b id="tin">0</b></div>
 <div class="card out"><small>Dépenses</small><b id="tout">0</b></div>
 </div>
-
 <div class="form">
 <div class="type">
-<button id="bDep" class="on dep" onclick="setType('dep')">➖ Dépense</button>
-<button id="bEnt" onclick="setType('ent')">➕ Entrée</button>
+<button id="bDep" class="depOn" onclick="setType('dep')">Dépense</button>
+<button id="bEnt" onclick="setType('ent')">Entrée</button>
 </div>
-<input id="nom" placeholder="Nom (ex : loyer, frigo, taxi...)">
+<input id="nom" placeholder="Nom (ex : loyer, frigo, taxi)">
 <input id="montant" type="number" inputmode="numeric" placeholder="Montant en FCFA">
-<select id="catManuelle"><option value="">🤖 Catégorie automatique</option></select>
+<select id="catManuelle"><option value="">Catégorie automatique</option></select>
 <button class="add" onclick="ajouter()">Ajouter</button>
 </div>
-
 <h2>Par catégorie</h2>
 <div class="cats" id="cats"></div>
-
 <h2>Historique</h2>
 <div class="list" id="liste"></div>
-
 <script>
-const CATS={
- loyer:{e:'🏠',c:'#6C5CE7',k:['loyer','bail','caution']},
- maison:{e:'🛋️',c:'#0984e3',k:['maison','meuble','lit','chaise','table','cuisine','peinture','reparation','réparation','menage','ménage']},
- frigo:{e:'🧊',c:'#00cec9',k:['frigo','courses','marche','marché','poisson','viande','riz','legume','légume','fruit','nourriture','manger','boisson','eau']},
- transport:{e:'🚕',c:'#e17055',k:['taxi','bus','transport','essence','carburant','gbaka','woro','moto','uber','yango','voiture']},
- electricite:{e:'💡',c:'#fdcb6e',k:['electricite','électricité','cie','courant','sodeci','eau courante','facture']},
- telephone:{e:'📱',c:'#e84393',k:['telephone','téléphone','credit','crédit','forfait','internet','data','wifi','recharge']},
- sante:{e:'💊',c:'#d63031',k:['pharmacie','medecin','médecin','hopital','hôpital','sante','santé','medicament','médicament','clinique']},
- loisirs:{e:'🎉',c:'#a29bfe',k:['resto','restaurant','cinema','cinéma','sortie','maquis','boite','boîte','jeu','netflix','sport','voyage']},
- vetements:{e:'👕',c:'#fd79a8',k:['vetement','vêtement','habit','chaussure','robe','pagne','couture']},
- travail:{e:'🐟',c:'#00b894',k:['stock','fournisseur','salaire','employe','employé','entrepot','entrepôt','douane','marchandise','achat poisson']},
- autre:{e:'📦',c:'#636e72',k:[]}
+var CATS={
+loyer:{e:'🏠',c:'#6C5CE7',n:'Loyer',k:['loyer','bail','caution']},
+maison:{e:'🛋️',c:'#0984e3',n:'Maison',k:['maison','meuble','lit','chaise','table','cuisine','peinture','reparation','menage']},
+frigo:{e:'🧊',c:'#00cec9',n:'Frigo et courses',k:['frigo','courses','marche','poisson','viande','riz','legume','fruit','nourriture','manger','boisson','eau']},
+transport:{e:'🚕',c:'#e17055',n:'Transport',k:['taxi','bus','transport','essence','carburant','gbaka','woro','moto','uber','yango','voiture']},
+factures:{e:'💡',c:'#fdcb6e',n:'Factures',k:['electricite','cie','courant','sodeci','facture']},
+telephone:{e:'📱',c:'#e84393',n:'Telephone',k:['telephone','credit','forfait','internet','data','wifi','recharge']},
+sante:{e:'💊',c:'#d63031',n:'Sante',k:['pharmacie','medecin','hopital','sante','medicament','clinique']},
+loisirs:{e:'🎉',c:'#a29bfe',n:'Loisirs',k:['resto','restaurant','cinema','sortie','maquis','boite','jeu','netflix','sport','voyage']},
+vetements:{e:'👕',c:'#fd79a8',n:'Vetements',k:['vetement','habit','chaussure','robe','pagne','couture']},
+travail:{e:'🐟',c:'#00b894',n:'Travail',k:['stock','fournisseur','salaire','employe','entrepot','douane','marchandise']},
+autre:{e:'📦',c:'#636e72',n:'Autre',k:[]}
 };
-const NOMS={loyer:'Loyer',maison:'Maison',frigo:'Frigo & courses',transport:'Transport',electricite:'Factures',telephone:'Téléphone',sante:'Santé',loisirs:'Loisirs',vetements:'Vêtements',travail:'Travail',autre:'Autre'};
-let data=JSON.parse(localStorage.getItem('finances')||'[]');
-let type='dep';
-const fmt=n=>n.toLocaleString('fr-FR').replace(/\u202f/g,' ')+' FCFA';
+var data=[];
+try{data=JSON.parse(localStorage.getItem('finances')||'[]')}catch(e){data=[]}
+var type='dep';
+function el(i){return document.getElementById(i)}
+function fmt(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' FCFA'}
 function norm(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
 function devine(nom){
- const n=norm(nom);
- for(const id in CATS){for(const k of CATS[id].k){if(n.includes(norm(k)))return id}}
- return 'autre';
+var n=norm(nom);
+for(var id in CATS){for(var i=0;i<CATS[id].k.length;i++){if(n.indexOf(CATS[id].k[i])>=0)return id}}
+return 'autre';
 }
 function setType(t){
- type=t;
- bDep.className=t=='dep'?'on dep':'';
- bEnt.className=t=='ent'?'on ent':'';
- catManuelle.style.display=t=='dep'?'block':'none';
+type=t;
+el('bDep').className=t=='dep'?'depOn':'';
+el('bEnt').className=t=='ent'?'entOn':'';
+el('catManuelle').style.display=t=='dep'?'block':'none';
 }
 function ajouter(){
- const n=nom.value.trim(),m=parseInt(montant.value);
- if(!n||!m||m<=0){alert('Mets un nom et un montant');return}
- const cat=type=='ent'?'entree':(catManuelle.value||devine(n));
- data.unshift({id:Date.now(),nom:n,montant:m,type,cat,date:new Date().toISOString()});
- save();nom.value='';montant.value='';catManuelle.value='';
+var n=el('nom').value.trim();
+var m=parseInt(el('montant').value,10);
+if(!n||!m||m<=0){alert('Mets un nom et un montant');return}
+var cat=type=='ent'?'entree':(el('catManuelle').value||devine(n));
+data.unshift({id:Date.now(),nom:n,montant:m,type:type,cat:cat,date:new Date().toISOString()});
+save();
+el('nom').value='';
+el('montant').value='';
+el('catManuelle').value='';
 }
-function suppr(id){if(confirm('Supprimer ?')){data=data.filter(d=>d.id!=id);save()}}
-function save(){localStorage.setItem('finances',JSON.stringify(data));rendu()}
+function suppr(id){
+if(confirm('Supprimer ?')){data=data.filter(function(d){return d.id!=id});save()}
+}
+function save(){
+try{localStorage.setItem('finances',JSON.stringify(data))}catch(e){}
+rendu();
+}
+function somme(arr){var s=0;for(var i=0;i<arr.length;i++)s+=arr[i].montant;return s}
 function rendu(){
- const tin=data.filter(d=>d.type=='ent').reduce((a,d)=>a+d.montant,0);
- const tout=data.filter(d=>d.type=='dep').reduce((a,d)=>a+d.montant,0);
- solde.textContent=fmt(tin-tout);
- document.getElementById('tin').textContent=fmt(tin);
- document.getElementById('tout').textContent=fmt(tout);
- let h='';
- for(const id in CATS){
-  const s=data.filter(d=>d.type=='dep'&&d.cat==id).reduce((a,d)=>a+d.montant,0);
-  if(s>0)h+=`<div class="cat" style="background:${CATS[id].c}"><div class="e">${CATS[id].e}</div><div class="n">${NOMS[id]}</div><div class="m">${fmt(s)}</div></div>`;
- }
- cats.innerHTML=h||'<p style="color:#999;padding:0 4px">Aucune dépense pour l\'instant</p>';
- liste.innerHTML=data.map(d=>{
-  const ent=d.type=='ent';
-  const e=ent?'💵':CATS[d.cat].e;
-  const nc=ent?'Entrée':NOMS[d.cat];
-  const dt=new Date(d.date).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
-  return `<div class="item"><div class="ic">${e}</div><div class="t">${d.nom}<small>${nc} · ${dt}</small></div><div class="a ${ent?'pos':'neg'}">${ent?'+':'-'}${fmt(d.montant)}</div><button class="x" onclick="suppr(${d.id})">✕</button></div>`;
- }).join('');
+var ents=data.filter(function(d){return d.type=='ent'});
+var deps=data.filter(function(d){return d.type=='dep'});
+var tin=somme(ents),tout=somme(deps);
+el('solde').textContent=fmt(tin-tout);
+el('tin').textContent=fmt(tin);
+el('tout').textContent=fmt(tout);
+var h='';
+for(var id in CATS){
+var s=somme(deps.filter(function(d){return d.cat==id}));
+if(s>0)h+='<div class="cat" style="background:'+CATS[id].c+'"><div class="e">'+CATS[id].e+'</div><div class="n">'+CATS[id].n+'</div><div class="m">'+fmt(s)+'</div></div>';
 }
-for(const id in CATS){catManuelle.innerHTML+=`<option value="${id}">${CATS[id].e} ${NOMS[id]}</option>`}
-setType('dep');rendu();
+el('cats').innerHTML=h||'<p style="color:#999">Aucune depense pour l instant</p>';
+var l='';
+for(var i=0;i<data.length;i++){
+var d=data[i],ent=d.type=='ent';
+var e=ent?'💵':CATS[d.cat].e;
+var nc=ent?'Entree':CATS[d.cat].n;
+var dt=new Date(d.date).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+l+='<div class="item"><div class="ic">'+e+'</div><div class="t">'+d.nom+'<small>'+nc+' - '+dt+'</small></div><div class="a '+(ent?'pos':'neg')+'">'+(ent?'+':'-')+fmt(d.montant)+'</div><button class="x" onclick="suppr('+d.id+')">x</button></div>';
+}
+el('liste').innerHTML=l;
+}
+var sel=el('catManuelle');
+for(var id in CATS){var o=document.createElement('option');o.value=id;o.textContent=CATS[id].e+' '+CATS[id].n;sel.appendChild(o)}
+setType('dep');
+rendu();
 </script>
 </body>
 </html>
