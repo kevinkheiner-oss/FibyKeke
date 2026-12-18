@@ -7,55 +7,76 @@
 <meta name="apple-mobile-web-app-title" content="Finances">
 <title>Mes Finances</title>
 <style>
-:root{--c1:#1fa35b;--c2:#0f6b3a;--bg:#f4f7f5;--card:#fff;--txt:#1c2a22}
+:root{--c1:#1fa35b;--c2:#0f6b3a;--bg:#eef3f0;--card:#fff;--txt:#1c2a22}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font-family:-apple-system,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--txt);padding-bottom:90px}
-header{background:linear-gradient(135deg,var(--c1),var(--c2));color:#fff;padding:env(safe-area-inset-top) 16px 18px;padding-top:calc(env(safe-area-inset-top) + 14px)}
-header h1{margin:0;font-size:20px}
-header p{margin:4px 0 0;font-size:13px;opacity:.9}
-.card{background:var(--card);margin:12px;padding:14px;border-radius:16px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
-.card h2{margin:0 0 10px;font-size:16px}
-.row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #eee;font-size:14px}
+body{margin:0;font-family:-apple-system,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--txt);padding-bottom:100px}
+header{background:linear-gradient(135deg,var(--c1),var(--c2));color:#fff;padding:calc(env(safe-area-inset-top) + 18px) 18px 46px;border-radius:0 0 32px 32px;box-shadow:0 8px 24px rgba(0,0,0,.18);display:flex;align-items:center;gap:14px}
+.logo{width:62px;height:62px;flex:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.3))}
+header h1{margin:0;font-size:22px;font-weight:800}
+header p{margin:4px 0 0;font-size:13px;opacity:.92}
+.card{background:var(--card);margin:14px;padding:16px;border-radius:22px;box-shadow:0 6px 18px rgba(20,60,40,.10)}
+#p-home>.card:first-child{margin-top:-30px;position:relative}
+.card h2{margin:0 0 12px;font-size:16px;font-weight:800}
+.row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #eef1ef;font-size:14px}
 .row:last-child{border:none}
-input,select,button{font-size:16px;padding:11px;border-radius:12px;border:1px solid #ccd;width:100%;margin:5px 0}
-button{background:var(--c1);color:#fff;border:none;font-weight:600}
-button.sec{background:#e6ece8;color:var(--txt)}
+input,select,button{font-size:16px;padding:13px;border-radius:14px;border:1.5px solid #dde5e0;width:100%;margin:5px 0;background:#fafcfb}
+button{background:linear-gradient(135deg,var(--c1),var(--c2));color:#fff;border:none;font-weight:700;box-shadow:0 4px 10px rgba(0,0,0,.15)}
+button:active{transform:scale(.98)}
+button.sec{background:#e6ece8;color:var(--txt);box-shadow:none}
 button.red{background:#d64545}
-.big{font-size:26px;font-weight:700}
+.big{font-size:32px;font-weight:800;margin-bottom:6px}
 .pos{color:#1fa35b}.neg{color:#d64545}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #ddd;padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;background:none;color:#555;border-radius:0;margin:0;border:none;font-size:12px;padding:10px 2px}
-nav button.on{color:var(--c1);font-weight:700}
-.page{display:none}.page.on{display:block}
-.bar{height:12px;border-radius:6px;background:#e6ece8;overflow:hidden;margin:4px 0}
-.bar i{display:block;height:100%}
-#lock{position:fixed;inset:0;background:linear-gradient(135deg,var(--c1),var(--c2));color:#fff;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center}
-#lock input{text-align:center;max-width:260px;letter-spacing:6px}
-#closing{position:fixed;inset:0;background:rgba(15,107,58,.96);color:#fff;z-index:98;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px}
-.spin{width:50px;height:50px;border:5px solid #ffffff55;border-top-color:#fff;border-radius:50%;animation:s 1s linear infinite;margin:18px}
+nav{position:fixed;bottom:10px;left:12px;right:12px;display:flex;background:#fff;border-radius:24px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:4px 4px calc(env(safe-area-inset-bottom) + 4px)}
+nav button{flex:1;background:none;color:#6b7a72;border-radius:18px;margin:0;border:none;box-shadow:none;font-size:11px;padding:9px 2px}
+nav button.on{color:#fff;background:linear-gradient(135deg,var(--c1),var(--c2));font-weight:700}
+.page{display:none}.page.on{display:block;animation:fade .3s}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.bar{height:12px;border-radius:6px;background:#e6ece8;overflow:hidden;margin:4px 0 8px}
+.bar i{display:block;height:100%;border-radius:6px}
+#lock{position:fixed;inset:0;background:linear-gradient(160deg,var(--c1),var(--c2));color:#fff;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center}
+#lock .logo{width:110px;height:110px;margin-bottom:10px}
+#lock input{text-align:center;max-width:260px;letter-spacing:8px;background:#ffffffee;border:none;font-size:22px}
+#closing{position:fixed;inset:0;background:linear-gradient(160deg,var(--c1),var(--c2));color:#fff;z-index:98;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px}
+.spin{width:54px;height:54px;border:5px solid #ffffff55;border-top-color:#fff;border-radius:50%;animation:s 1s linear infinite;margin:18px}
 @keyframes s{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
 
+<svg width="0" height="0" style="position:absolute">
+<symbol id="logo" viewBox="0 0 100 100">
+<circle cx="22" cy="82" r="12" fill="#f7c948" stroke="#c89a1a" stroke-width="3"/>
+<text x="22" y="87" font-size="13" font-weight="800" text-anchor="middle" fill="#8a6a10">F</text>
+<circle cx="80" cy="84" r="11" fill="#f7c948" stroke="#c89a1a" stroke-width="3"/>
+<text x="80" y="89" font-size="12" font-weight="800" text-anchor="middle" fill="#8a6a10">F</text>
+<path d="M38 20 L46 8 L54 20 L62 8 L66 22 Z" fill="#b9742f"/>
+<path d="M30 40 Q50 18 70 40 Q92 62 82 84 Q50 96 18 84 Q8 62 30 40 Z" fill="#d98c3f" stroke="#9a5a1c" stroke-width="3"/>
+<rect x="36" y="34" width="28" height="9" rx="4" fill="#9a5a1c"/>
+<text x="50" y="73" font-size="30" font-weight="800" text-anchor="middle" fill="#fff3d1">F</text>
+</symbol>
+</svg>
+
 <div id="lock">
-<div style="font-size:70px">💰</div>
+<svg class="logo"><use href="#logo"/></svg>
 <h1 id="lockTitle">Mes Finances</h1>
-<p id="lockMsg"></p>
+<p id="lockMsg">Entre ton code d'accès</p>
 <input id="pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••">
-<button onclick="unlock()" style="max-width:260px;background:#fff;color:#0f6b3a">Ouvrir</button>
+<button onclick="unlock()" style="max-width:260px;background:#fff;color:#0f6b3a;box-shadow:0 4px 12px rgba(0,0,0,.2)">Ouvrir 🔓</button>
 </div>
 
 <div id="closing">
-<div style="font-size:50px">📊</div>
+<div style="font-size:56px">📊</div>
 <h2 id="closingTitle">Clôture du mois…</h2>
 <div class="spin"></div>
-<p id="closingMsg">Analyse de tes dépenses en cours</p>
+<p id="closingMsg" style="font-size:17px">Analyse de tes dépenses en cours</p>
 </div>
 
 <header>
+<svg class="logo"><use href="#logo"/></svg>
+<div>
 <h1 id="hello">Bienvenue 👋</h1>
 <p id="sub"></p>
+</div>
 </header><div id="p-home" class="page on">
   <div class="card">
     <h2>Solde du mois</h2>
