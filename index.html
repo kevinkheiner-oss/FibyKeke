@@ -56,4 +56,252 @@ nav button.on{color:var(--c1);font-weight:700}
 <header>
 <h1 id="hello">Bienvenue 👋</h1>
 <p id="sub"></p>
-</header>
+</header><div id="p-home" class="page on">
+  <div class="card">
+    <h2>Solde du mois</h2>
+    <div class="big" id="solde">0 FCFA</div>
+    <div class="row"><span>💵 Entrées</span><b id="totIn" class="pos">0</b></div>
+    <div class="row"><span>🛒 Dépenses</span><b id="totOut" class="neg">0</b></div>
+    <div class="row"><span>📅 Prochain salaire</span><b id="nextPay"></b></div>
+  </div>
+  <div class="card">
+    <h2>Ajouter</h2>
+    <select id="type"><option value="out">Dépense</option><option value="in">Entrée</option></select>
+    <input id="amount" type="number" inputmode="numeric" placeholder="Montant en FCFA">
+    <select id="cat"></select>
+    <input id="note" placeholder="Note (facultatif)">
+    <button onclick="addTx()">Enregistrer</button>
+  </div>
+  <div class="card"><h2>Dernières opérations</h2><div id="list"></div></div>
+</div>
+
+<div id="p-bilan" class="page">
+  <div class="card"><h2>Bilan du mois en cours</h2><div id="bilan"></div></div>
+  <div class="card"><h2>Conseils</h2><div id="conseils"></div></div>
+</div>
+
+<div id="p-hist" class="page">
+  <div class="card"><h2>📚 Historique des mois</h2><div id="histList"></div></div>
+  <div class="card"><h2>Progression de l'épargne</h2><div id="histChart"></div></div>
+</div>
+
+<div id="p-set" class="page">
+  <div class="card">
+    <h2>Profil</h2>
+    <input id="setName" placeholder="Prénom">
+    <input id="setBirth" type="date">
+    <input id="setSalary" type="number" inputmode="numeric" placeholder="Salaire mensuel en FCFA">
+    <input id="setPin" type="password" inputmode="numeric" maxlength="6" placeholder="Code d'accès">
+    <button onclick="saveSettings()">Enregistrer le profil</button>
+  </div>
+  <div class="card">
+    <h2>Couleurs</h2>
+    <input id="col1" type="color" onchange="setColors()">
+    <input id="col2" type="color" onchange="setColors()">
+  </div>
+  <div class="card">
+    <h2>Données</h2>
+    <button class="sec" onclick="exportData()">Exporter une copie de sauvegarde</button>
+    <button class="red" onclick="resetAll()">Tout effacer</button>
+  </div>
+</div>
+
+<nav>
+  <button class="on" onclick="show('home',this)">🏠<br>Accueil</button>
+  <button onclick="show('bilan',this)">📊<br>Bilan</button>
+  <button onclick="show('hist',this)">📚<br>Historique</button>
+  <button onclick="show('set',this)">⚙️<br>Réglages</button>
+</nav><script>
+const CATS={
+ loyer:{e:'🏠',n:'Loyer',c:'#6c5ce7'},maison:{e:'🛋️',n:'Maison',c:'#0984e3'},
+ frigo:{e:'🧊',n:'Frigo / courses',c:'#00b894'},transport:{e:'🚌',n:'Transport',c:'#fdcb6e'},
+ sante:{e:'💊',n:'Santé',c:'#e17055'},sorties:{e:'🍽️',n:'Sorties',c:'#e84393'},
+ tel:{e:'📱',n:'Téléphone / internet',c:'#74b9ff'},autre:{e:'📦',n:'Autre',c:'#b2bec3'},
+ salaire:{e:'💵',n:'Salaire',c:'#1fa35b'},extra:{e:'💰',n:'Autre entrée',c:'#55efc4'}
+};
+const OUT=['loyer','maison','frigo','transport','sante','sorties','tel','autre'];
+const IN=['salaire','extra'];
+const KEY='kiki_finances_v2';
+let D=load();
+
+function load(){
+ try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r)}catch(e){}
+ try{const old=localStorage.getItem('kiki_finances');if(old){const o=JSON.parse(old);return Object.assign(blank(),o,{history:o.history||[]})}}catch(e){}
+ return blank();
+}
+function blank(){return{name:'',birth:'',salary:0,pin:'0000',c1:'#1fa35b',c2:'#0f6b3a',month:ym(new Date()),tx:[],history:[]}}
+function save(){localStorage.setItem(KEY,JSON.stringify(D))}
+function ym(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+function fmt(n){return Math.round(n).toLocaleString('fr-FR')+' FCFA'}
+function moisNom(k){const[y,m]=k.split('-');return new Date(y,m-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}
+
+/* ---------- Verrouillage ---------- */
+function lockNow(){document.getElementById('lock').style.display='flex';document.getElementById('pin').value=''}
+function unlock(){
+ if(document.getElementById('pin').value===D.pin){document.getElementById('lock').style.display='none';afterUnlock()}
+ else{document.getElementById('lockMsg').textContent='Code incorrect ❌'}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)lockNow()});
+window.addEventListener('pagehide',lockNow);
+
+/* ---------- Clôture automatique ---------- */
+function summarize(month,txs){
+ const inn=txs.filter(t=>t.type==='in').reduce((a,t)=>a+t.amount,0);
+ const out=txs.filter(t=>t.type==='out').reduce((a,t)=>a+t.amount,0);
+ const byCat={};
+ txs.filter(t=>t.type==='out').forEach(t=>byCat[t.cat]=(byCat[t.cat]||0)+t.amount);
+ const top=Object.entries(byCat).sort((a,b)=>b[1]-a[1])[0];
+ return{month,in:inn,out:out,saved:inn-out,byCat,top:top?top[0]:null,count:txs.length,closedAt:new Date().toISOString()};
+}
+function autoClose(){
+ const now=ym(new Date());
+ if(D.month===now)return false;
+ /* on ferme chaque mois écoulé, même si l'appli n'a pas été ouverte pendant plusieurs mois */
+ let m=D.month;
+ while(m!==now){
+  const txs=D.tx.filter(t=>t.date.slice(0,7)===m);
+  if(!D.history.some(h=>h.month===m))D.history.push(summarize(m,txs));
+  D.tx=D.tx.filter(t=>t.date.slice(0,7)!==m);
+  const[y,mo]=m.split('-').map(Number);
+  m=ym(new Date(y,mo,1));
+ }
+ D.month=now;
+ save();
+ return true;
+}
+function runClosing(done){
+ const last=D.history[D.history.length-1];
+ const el=document.getElementById('closing');
+ document.getElementById('closingTitle').textContent='Clôture de '+moisNom(last.month);
+ document.getElementById('closingMsg').textContent='Analyse de tes dépenses en cours…';
+ el.style.display='flex';
+ setTimeout(()=>{
+  const s=last.saved>=0?('Tu as épargné '+fmt(last.saved)+' 🎉'):('Tu as dépassé de '+fmt(-last.saved)+' ⚠️');
+  document.getElementById('closingMsg').textContent=s;
+ },2500);
+ setTimeout(()=>{el.style.display='none';done&&done()},5000);
+}
+function afterUnlock(){
+ if(autoClose()){runClosing(refresh)}else refresh();
+}
+</script><script>
+function show(p,btn){
+ document.querySelectorAll('.page').forEach(x=>x.classList.remove('on'));
+ document.getElementById('p-'+p).classList.add('on');
+ document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on'));
+ btn.classList.add('on');
+ refresh();
+}
+function fillCats(){
+ const t=document.getElementById('type').value;
+ const l=t==='out'?OUT:IN;
+ document.getElementById('cat').innerHTML=l.map(k=>'<option value="'+k+'">'+CATS[k].e+' '+CATS[k].n+'</option>').join('');
+}
+document.getElementById('type').addEventListener('change',fillCats);
+
+function addTx(){
+ const a=parseFloat(document.getElementById('amount').value);
+ if(!a||a<=0)return alert('Entre un montant');
+ D.tx.push({id:Date.now(),type:document.getElementById('type').value,amount:a,cat:document.getElementById('cat').value,note:document.getElementById('note').value,date:new Date().toISOString()});
+ document.getElementById('amount').value='';document.getElementById('note').value='';
+ save();refresh();
+}
+function delTx(id){D.tx=D.tx.filter(t=>t.id!==id);save();refresh()}
+
+function nextPayDate(){
+ const n=new Date();
+ let d=new Date(n.getFullYear(),n.getMonth(),5);
+ if(n>d)d=new Date(n.getFullYear(),n.getMonth()+1,5);
+ return d;
+}
+function refresh(){
+ const inn=D.tx.filter(t=>t.type==='in').reduce((a,t)=>a+t.amount,0);
+ const out=D.tx.filter(t=>t.type==='out').reduce((a,t)=>a+t.amount,0);
+ const s=inn-out;
+ document.getElementById('solde').textContent=fmt(s);
+ document.getElementById('solde').className='big '+(s>=0?'pos':'neg');
+ document.getElementById('totIn').textContent=fmt(inn);
+ document.getElementById('totOut').textContent=fmt(out);
+ document.getElementById('nextPay').textContent=nextPayDate().toLocaleDateString('fr-FR',{day:'numeric',month:'long'})+' (environ)';
+ document.getElementById('list').innerHTML=D.tx.slice().reverse().slice(0,15).map(t=>{
+  const c=CATS[t.cat]||CATS.autre;
+  return '<div class="row"><span>'+c.e+' '+c.n+(t.note?' · '+t.note:'')+'</span><span><b class="'+(t.type==='in'?'pos':'neg')+'">'+(t.type==='in'?'+':'-')+Math.round(t.amount).toLocaleString('fr-FR')+'</b> <a onclick="delTx('+t.id+')" style="color:#999">✕</a></span></div>';
+ }).join('')||'<p style="color:#888">Aucune opération ce mois-ci.</p>';
+ document.getElementById('hello').textContent=D.name?('Bonjour '+D.name+' 👋'):'Bienvenue 👋';
+ const b=D.birth&&new Date(D.birth);
+ const today=new Date();
+ const bday=b&&b.getDate()===today.getDate()&&b.getMonth()===today.getMonth();
+ document.getElementById('sub').textContent=bday?'🎂 Joyeux anniversaire !':moisNom(D.month);
+ renderBilan(inn,out);renderHist();
+}
+
+function renderBilan(inn,out){
+ const byCat={};
+ D.tx.filter(t=>t.type==='out').forEach(t=>byCat[t.cat]=(byCat[t.cat]||0)+t.amount);
+ const base=D.salary||inn||1;
+ const rows=Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
+ document.getElementById('bilan').innerHTML=rows.map(([k,v])=>{
+  const c=CATS[k];const p=Math.round(v/base*100);
+  return '<div class="row"><span>'+c.e+' '+c.n+'</span><b>'+fmt(v)+' ('+p+'%)</b></div><div class="bar"><i style="width:'+Math.min(100,p)+'%;background:'+c.c+'"></i></div>';
+ }).join('')||'<p style="color:#888">Rien à analyser pour le moment.</p>';
+ const tips=[];
+ const reste=(D.salary||inn)-out;
+ if(D.salary)tips.push('💡 À ce rythme, tu aurais pu épargner '+fmt(Math.max(0,reste))+' ce mois-ci.');
+ if(byCat.sorties&&byCat.sorties/base>0.1)tips.push('🍽️ Les sorties pèsent '+Math.round(byCat.sorties/base*100)+'% de ton salaire. Évitable.');
+ if(byCat.autre&&byCat.autre/base>0.1)tips.push('📦 La catégorie Autre est élevée. Classe mieux tes dépenses.');
+ if(reste<0)tips.push('⚠️ Tu es à découvert. Coupe les dépenses non essentielles avant le '+nextPayDate().getDate()+'.');
+ document.getElementById('conseils').innerHTML=tips.map(t=>'<div class="row">'+t+'</div>').join('')||'<p style="color:#888">Pas de conseil pour le moment.</p>';
+}
+
+function renderHist(){
+ const H=D.history.slice().reverse();
+ document.getElementById('histList').innerHTML=H.map(h=>{
+  const top=h.top?(CATS[h.top].e+' '+CATS[h.top].n):'—';
+  return '<div class="row" style="display:block"><b>'+moisNom(h.month)+'</b><br>'+
+   '<span class="pos">Entrées '+fmt(h.in)+'</span> · <span class="neg">Dépenses '+fmt(h.out)+'</span><br>'+
+   '<span class="'+(h.saved>=0?'pos':'neg')+'">'+(h.saved>=0?'Épargné ':'Dépassement ')+fmt(Math.abs(h.saved))+'</span><br>'+
+   '<small>Plus gros poste : '+top+'</small></div>';
+ }).join('')||'<p style="color:#888">Aucun mois clôturé pour le moment. Le premier se fermera tout seul à la fin du mois.</p>';
+ const max=Math.max(1,...D.history.map(h=>Math.abs(h.saved)));
+ document.getElementById('histChart').innerHTML=D.history.map(h=>{
+  const w=Math.round(Math.abs(h.saved)/max*100);
+  return '<div class="row"><span>'+moisNom(h.month)+'</span><b class="'+(h.saved>=0?'pos':'neg')+'">'+fmt(h.saved)+'</b></div><div class="bar"><i style="width:'+w+'%;background:'+(h.saved>=0?'#1fa35b':'#d64545')+'"></i></div>';
+ }).join('');
+}
+
+function saveSettings(){
+ D.name=document.getElementById('setName').value;
+ D.birth=document.getElementById('setBirth').value;
+ D.salary=parseFloat(document.getElementById('setSalary').value)||0;
+ const p=document.getElementById('setPin').value;
+ if(p)D.pin=p;
+ save();refresh();alert('Profil enregistré ✅');
+}
+function setColors(){
+ D.c1=document.getElementById('col1').value;D.c2=document.getElementById('col2').value;
+ applyColors();save();
+}
+function applyColors(){
+ document.documentElement.style.setProperty('--c1',D.c1);
+ document.documentElement.style.setProperty('--c2',D.c2);
+}
+function exportData(){
+ const blob=new Blob([JSON.stringify(D,null,1)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='sauvegarde-finances.json';a.click();
+}
+function resetAll(){
+ if(confirm('Tout effacer, y compris l historique ?')){localStorage.removeItem(KEY);D=blank();save();location.reload()}
+}
+
+/* ---------- Démarrage ---------- */
+fillCats();applyColors();
+document.getElementById('setName').value=D.name;
+document.getElementById('setBirth').value=D.birth;
+document.getElementById('setSalary').value=D.salary||'';
+document.getElementById('col1').value=D.c1;
+document.getElementById('col2').value=D.c2;
+document.getElementById('lockTitle').textContent=D.name?('Bonjour '+D.name):'Mes Finances';
+save();
+</script>
+</body>
+</html>
